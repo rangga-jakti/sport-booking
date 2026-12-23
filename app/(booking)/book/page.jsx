@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
-const HOURS = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00']
+import { HOURS, isSlotBooked as checkSlotBooked, getEndTime as calcEndTime, getTotalPrice as calcTotalPrice, formatPrice } from '@/lib/booking'
 function BookForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -43,24 +43,9 @@ function BookForm() {
     }
     fetchBooked()
   }, [courtId, form.booking_date])
-  const isSlotBooked = (hour) => {
-    return bookedSlots.some((slot) => {
-      const start = slot.start_time.slice(0, 5)
-      const end = slot.end_time.slice(0, 5)
-      return hour >= start && hour < end
-    })
-  }
-  const getEndTime = () => {
-    if (!form.start_time) return ''
-    const [h, m] = form.start_time.split(':').map(Number)
-    const end = h + form.duration
-    return end.toString().padStart(2, '0') + ':' + m.toString().padStart(2, '0')
-  }
-  const getTotalPrice = () => {
-    if (!court) return 0
-    return court.price_per_hour * form.duration
-  }
-  const formatPrice = (price) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(price)
+  const isSlotBooked = (hour) => checkSlotBooked(bookedSlots, hour)
+  const getEndTime = () => calcEndTime(form.start_time, form.duration)
+  const getTotalPrice = () => calcTotalPrice(court, form.duration)
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
